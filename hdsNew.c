@@ -178,7 +178,7 @@ hdsNew(const char *file_str,
   } else {
      CALLHDFE( hid_t, file_id,
             H5Fcreate( fname, H5F_ACC_TRUNC,
-                       H5P_DEFAULT, H5P_DEFAULT ),
+                       H5P_DEFAULT, dat1FileAccess() ),
             DAT__FILCR,
             emsRepf("hdsNew","Error creating file '%s'", status, fname )
             );

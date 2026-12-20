@@ -188,7 +188,7 @@ hdsOpen( const char *file_str, const char *mode_str,
   /* Open the HDF5 file. First check status is good so we can tell if the
     file open has failed.  */
   if( *status == SAI__OK ) {
-     file_id = H5Fopen( fname, flags, H5P_DEFAULT );
+     file_id = H5Fopen( fname, flags, dat1FileAccess() );
 
 /* If the file could not be opened, and we are attempting to open it in
    UPDATE or WRITE mode, the error may be caused by it already being open
@@ -198,13 +198,13 @@ hdsOpen( const char *file_str, const char *mode_str,
    if the file is write-protected. Some starlink apps rely on this
    behaviour]. */
      if( file_id < 0 && !rdonly ) {
-        file_id = H5Fopen( fname, H5F_ACC_RDONLY, H5P_DEFAULT );
+        file_id = H5Fopen( fname, H5F_ACC_RDONLY, dat1FileAccess() );
 
 /* If the file was opened successfully in READ mode, we need to
    close the file and then re-open it in the requested mode, re-establishing
    all the active locators associated with the file. */
         if( file_id > 0 ) {
-           file_id = dat1Reopen( file_id, flags, H5P_DEFAULT, status );
+           file_id = dat1Reopen( file_id, flags, dat1FileAccess(), status );
         } else {
            *status = DAT__HDF5E;
            dat1H5EtoEMS( status );

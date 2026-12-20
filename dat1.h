@@ -278,6 +278,8 @@ int dau1CheckType ( hdsbool_t asmem, const char * type_str, hid_t * h5type,
 
 void dat1InitHDF5(void);
 
+hid_t dat1FileAccess(void);
+
 void dat1H5EtoEMS( int *status );
 
 HDSLoc *
