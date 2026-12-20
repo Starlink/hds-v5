@@ -35,7 +35,6 @@ AC_CHECK_HEADERS(time.h)
 
 dnl    Look for standard headers rather than assuming availability
 dnl    by operating system
-AC_HEADER_STDC
 AC_CHECK_HEADERS(stddef.h)
 AC_CHECK_HEADERS(unistd.h)
 
@@ -66,7 +65,7 @@ dnl    the names of them explicitly, rather than them being defaulted from
 dnl    the package name.
 STAR_MESSGEN([dat_err.msg])
 
-AM_CONFIG_HEADER(config.h)
+AC_CONFIG_HEADERS([config.h])
 
 dnl    If you wish to configure extra files, you can add them to this
 dnl    declaration.
