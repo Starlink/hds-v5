@@ -144,8 +144,9 @@ datFind( const HDSLoc   *locator1,
   }
 
   /* Check the type of the requested object */
-  CALLHDFQ( H5Oget_info_by_name( locator1->group_id, cleanname,
-                                 &object_info, H5P_DEFAULT ) );
+  CALLHDFQ( H5Oget_info_by_name3( locator1->group_id, cleanname,
+                                  &object_info, H5O_INFO_BASIC,
+                                  H5P_DEFAULT ) );
 
   /* Make sure we have a supported type */
   if (*status == SAI__OK) {
