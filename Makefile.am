@@ -28,7 +28,7 @@ endif
 make_hds_types_SOURCES = make-hds-types.c
 
 hdsTest_SOURCES = hdsTest.c
-hdsTest_LDADD = libhds_v5.la
+hdsTest_LDADD = libhds_v5.la `ems_link`
 
 ## hds_test_prm_SOURCES = hds_test_prm.c
 ## hds_test_prm_LDADD = libhds.la `ems_link` `cnf_link` `cnf_link`
