@@ -9,6 +9,7 @@ aclocal.m4
 .libs
 *_err.h
 hdsTest
+hdsStopTest
 *.log
 *.trs
 hds_ctest.sdf

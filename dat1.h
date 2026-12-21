@@ -391,6 +391,9 @@ hds1ShowFiles( hdsbool_t listfiles, hdsbool_t listlocs, int * status );
 int
 hds1CountFiles();
 
+void
+hds1CloseAll( int *status );
+
 int
 hds1CountLocators( size_t ncomp, char **comps, hdsbool_t skip_scratch_root, int * status );
 

@@ -7,8 +7,8 @@ noinst_PROGRAMS = make-hds-types
 # libhdsf is for fortran interface
 lib_LTLIBRARIES = libhds_v5.la
 
-TESTS = hdsTest
-check_PROGRAMS = hdsTest
+TESTS = hdsTest hdsStopTest
+check_PROGRAMS = hdsTest hdsStopTest
 
 libhds_v5_la_SOURCES = \
 	$(PUBLIC_INCLUDES) \
@@ -29,6 +29,9 @@ make_hds_types_SOURCES = make-hds-types.c
 
 hdsTest_SOURCES = hdsTest.c
 hdsTest_LDADD = libhds_v5.la `ems_link`
+
+hdsStopTest_SOURCES = hdsStopTest.c
+hdsStopTest_LDADD = libhds_v5.la -lhdf5
 
 ## hds_test_prm_SOURCES = hds_test_prm.c
 ## hds_test_prm_LDADD = libhds.la `ems_link` `cnf_link` `cnf_link`

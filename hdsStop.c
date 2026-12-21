@@ -29,7 +29,8 @@
 *     {enter_new_authors_here}
 
 *  Notes:
-*     - Not Yet Implemented.
+*     - Locators obtained before the call are annulled and must not
+*       be used afterwards.
 *     - Will attempt to run even if status is set on entry, although
 *       no further error report will be made if it subsequently fails
 *       under these circumstances.
@@ -94,11 +95,8 @@
 int
 hdsStop( int *status ) {
 
-  if (*status != SAI__OK) return *status;
-
-  *status = DAT__FATAL;
-  emsRep("hdsStop", "hdsStop: Not yet implemented for HDF5",
-         status);
+  /* Close every open container file, annulling all their locators */
+  hds1CloseAll( status );
 
   return *status;
 }

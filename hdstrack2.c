@@ -6,6 +6,7 @@
 
 /* Single source file as that simplifies the sharing of the uthash. */
 
+#include <stdlib.h>
 #include <string.h>
 #include <pthread.h>
 #include <errno.h>
@@ -36,9 +37,14 @@ static pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
 #define LOCK_MUTEX pthread_mutex_lock( &mutex );
 #define UNLOCK_MUTEX pthread_mutex_unlock( &mutex );
 
+/* Ensures the exit handler is installed only once. */
+static pthread_once_t exit_once = PTHREAD_ONCE_INIT;
+
 /* Local functions. */
 static int hds2CompareId( const void *a, const void *b );
 static char *hds2AbsPath( const char *path, int *status );
+static void hds2Exit( void );
+static void hds2InstallExit( void );
 
 
 /* -----------------------------------------------------------------
@@ -59,6 +65,10 @@ int hds1RegLocator( HDSLoc *locator, int *status ){
 
 /* Check inherited status */
    if( *status != SAI__OK ) return result;
+
+/* Make sure any container files still open when the process exits are
+   closed. */
+   pthread_once( &exit_once, hds2InstallExit );
 
 /* Lock the mutex that serialises access to the hash table */
    LOCK_MUTEX;
@@ -525,6 +535,82 @@ int hds1IsOpen( const char *path, int *status ){
 }
 
 
+
+/* -----------------------------------------------------------------
+   Annul every primary locator of every open container file. Annulling
+   the last primary locator of a file also annuls its secondary locators
+   and closes all the HDF5 identifiers associated with the file, so on
+   return no container files are open. The locators are annulled but not
+   freed, since the caller may still hold pointers to them. */
+
+void hds1CloseAll( int *status ) {
+   HDSLoc *last = NULL;
+   HDSLoc *loc;
+   HdsFile *hdsFile;
+   HdsFile *tmp;
+
+/* Begin a new error reporting environment, so that every file is closed
+   even if an earlier error has been reported. */
+   emsBegin( status );
+
+/* Annul the primary locators one at a time. The mutex cannot be held
+   while annulling a locator, since dat1Annul locks it itself, so the
+   hash table is searched afresh for each locator. */
+   while( 1 ) {
+      loc = NULL;
+      LOCK_MUTEX;
+      HASH_ITER( hh, hdsFiles, hdsFile, tmp ) {
+         if( hdsFile->primhead ) {
+            loc = hdsFile->primhead;
+            break;
+         }
+      }
+      UNLOCK_MUTEX;
+      if( !loc ) break;
+
+/* Annulling a locator removes it from its list, so finding the same
+   locator again means it could not be annulled. */
+      if( loc == last ) {
+         if( *status == SAI__OK ) {
+            *status = DAT__FATAL;
+            emsRepf( " ", "hds1CloseAll: Failed to annul a primary "
+                     "locator for '%s'.", status,
+                     loc->hdsFile ? loc->hdsFile->path : "<unknown>" );
+         }
+         break;
+      }
+      last = loc;
+      dat1Annul( loc, status );
+   }
+
+/* End the error reporting environment */
+   emsEnd( status );
+}
+
+/* -----------------------------------------------------------------
+   Exit handler that closes any container files still open. HDF5 closes
+   identifiers left open at exit itself, but it can crash doing so when
+   the same file has been opened more than twice. Any error is annulled
+   since there is nowhere left to report it. */
+
+static void hds2Exit( void ) {
+   int status = SAI__OK;
+   emsMark();
+   hds1CloseAll( &status );
+   if( status != SAI__OK ) emsAnnul( &status );
+   emsRlse();
+}
+
+/* -----------------------------------------------------------------
+   Install hds2Exit as an exit handler. HDF5 installs its own exit
+   handler when it is initialised. Initialising HDF5 first means
+   hds2Exit is installed later, and exit handlers run in the reverse
+   order of installation, so the container files are closed before
+   HDF5 shuts down. */
+
+static void hds2InstallExit( void ) {
+   if( H5open() >= 0 ) atexit( hds2Exit );
+}
 
 /* -----------------------------------------------------------------
    Return the number of unique opened files. */
