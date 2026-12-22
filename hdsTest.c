@@ -97,6 +97,11 @@ typedef struct threadData {
 pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
 pthread_cond_t cond = PTHREAD_COND_INITIALIZER;
 
+/* Flags, protected by "mutex", that tell the threads in the fourth thread
+   safety test when the file has been opened and when it is to be closed. */
+static int test4_opened = 0;
+static int test4_close = 0;
+
 
 int main (void) {
 
@@ -1389,7 +1394,7 @@ static void testThreadSafety( const char *path, int *status ) {
 
 /* Block until the thread signals that the HDS file has been opened. */
    pthread_mutex_lock( &mutex );
-   pthread_cond_wait( &cond, &mutex );
+   while( !test4_opened ) pthread_cond_wait( &cond, &mutex );
    pthread_mutex_unlock( &mutex );
 
 /* Attempt also to open the file in this thread. */
@@ -1400,6 +1405,7 @@ static void testThreadSafety( const char *path, int *status ) {
 
 /* Broadcast the signal that tells the thread to close the file. */
    pthread_mutex_lock( &mutex );
+   test4_close = 1;
    pthread_cond_broadcast( &cond );
    pthread_mutex_unlock( &mutex );
 
@@ -1408,6 +1414,9 @@ static void testThreadSafety( const char *path, int *status ) {
 
 /* Close the file in this thread too. */
    datAnnul( &loc1b, status );
+
+/* Wait for the thread to finish. */
+   pthread_join( t1, NULL );
 
    if( *status == SAI__OK ) emsStat( status );
    emsRlse();
@@ -1556,8 +1565,9 @@ void *test4ThreadSafety( void *data ) {
    datType( loc1, typestr, &status );
 
    pthread_mutex_lock( &mutex );
+   test4_opened = 1;
    pthread_cond_broadcast( &cond );
-   pthread_cond_wait( &cond, &mutex );
+   while( !test4_close ) pthread_cond_wait( &cond, &mutex );
    pthread_mutex_unlock( &mutex );
 
    datAnnul( &loc1, &status );
